@@ -1,8 +1,9 @@
 import importlib.metadata
 import json
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Cookie, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -62,9 +63,14 @@ def get_tools():
     """Return manifest of all registered tools and their parameter schemas."""
     return registry.get_manifest()
 
+def get_session(session_id: Annotated[str | None, Cookie()] = None):
+    """Get the session ID from the cookie, or raise 401 if not present."""
+    if not session_id:
+        raise HTTPException(status_code=401, detail="Missing session cookie")
+    return session_id
 
 @app.post("/stream")
-async def run_pipeline(payload: StreamRequest):
+async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_session)):
     """
     Stream agent execution via SSE.
     Strict opt-in: tools must be explicitly requested in `payload.tools`.
