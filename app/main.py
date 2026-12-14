@@ -1,3 +1,4 @@
+from datetime import datetime, UTC
 import importlib.metadata
 import json
 from contextlib import asynccontextmanager
@@ -10,6 +11,7 @@ from pydantic import BaseModel
 
 from app.agent import stream_agent_execution
 from app.config import settings
+from app.session import Session, SessionStore
 from app.tools.registry import registry
 
 try:
@@ -63,11 +65,20 @@ def get_tools():
     """Return manifest of all registered tools and their parameter schemas."""
     return registry.get_manifest()
 
-def get_session(session_id: Annotated[str | None, Cookie()] = None):
-    """Get the session ID from the cookie, or raise 401 if not present."""
+async def get_session_store() -> SessionStore:
+    """Dependency to provide a session store."""
+    raise HTTPException(status_code=503, detail="Session store not implemented. Please provide a SessionStore implementation.")
+
+async def get_session(session_store: Annotated[SessionStore, Depends(get_session_store)], session_id: Annotated[str | None, Cookie()] = None) -> str:
+    """Get the caller ID from the session, or raise 401 if not present, invalid or expired."""
     if not session_id:
         raise HTTPException(status_code=401, detail="Missing session cookie")
-    return session_id
+    session = await session_store.get_session(session_id)
+    if session is None:
+        raise HTTPException(status_code=401, detail="Invalid session")
+    if session.expires_at <= datetime.now(UTC):
+        raise HTTPException(status_code=401, detail="Session expired")
+    return session.caller_id
 
 @app.post("/stream")
 async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_session)):
