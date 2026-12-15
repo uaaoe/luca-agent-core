@@ -1,7 +1,7 @@
-from datetime import datetime, UTC
 import importlib.metadata
 import json
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException
@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from app.agent import stream_agent_execution
 from app.config import settings
-from app.session import Session, SessionStore
+from app.session import SessionStore
 from app.tools.registry import registry
 
 try:
@@ -67,9 +67,15 @@ def get_tools():
 
 async def get_session_store() -> SessionStore:
     """Dependency to provide a session store."""
-    raise HTTPException(status_code=503, detail="Session store not implemented. Please provide a SessionStore implementation.")
+    raise HTTPException(
+        status_code=503,
+        detail="Session store not implemented. Please provide a SessionStore implementation."
+    )
 
-async def get_session(session_store: Annotated[SessionStore, Depends(get_session_store)], session_id: Annotated[str | None, Cookie()] = None) -> str:
+async def get_session(
+    session_store: Annotated[SessionStore, Depends(get_session_store)],
+    session_id: Annotated[str | None, Cookie()] = None
+) -> str:
     """Get the caller ID from the session, or raise 401 if not present, invalid or expired."""
     if not session_id:
         raise HTTPException(status_code=401, detail="Missing session cookie")
