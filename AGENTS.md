@@ -19,4 +19,11 @@
 
 ## Accelerator practice
 
-`luca-agent-core` is the sole accelerator project. Follow the global mentoring workflow and use the [curriculum](https://app.notion.com/p/41e85d013672812ca9e6d99280a74373) and [Learning Journal](https://app.notion.com/p/42285d01367281c39fbfe3ef57629c1e) to identify the current achievement. Reconcile the Journal with the branch, working tree, relevant code, and available test or CI evidence. Agree on one achievable outcome, the acceptance evidence, and the first action. Let Luca implement independently, then review the diff and run focused checks. Record verified results and carry unfinished work forward in the existing Journal.
+`luca-agent-core` is the sole accelerator project. Follow the global mentoring workflow and use the [curriculum](https://app.notion.com/p/41e85d013672812ca9e6d99280a74373) and [Learning Journal](https://app.notion.com/p/42285d01367281c39fbfe3ef57629c1e) to select one achievable outcome. Reconcile the Journal with the branch, working tree, relevant code, and test or CI evidence.
+Apply this workflow proportionately: routine maintenance and mechanical changes may be delegated freely; substantive domain, security, architectural and implementation decisions require explicit review and a knowledge checkpoint.
+
+1. Before coding, agree on domain rules, acceptance criteria, required evidence, a checkpoint question, and the first action. Get Luca’s explicit approval for critical rules, algorithms, assumptions, and architectural decisions before implementing them.
+2. Delegate implementation, not understanding. Guide core exercises with questions and incremental hints. Let Luca implement them unless he explicitly requests a solution.
+3. Review the diff and run focused, reproducible checks. Have Luca derive expected outcomes and failure cases independently from the domain rules. Verify what the tests guarantee and what they leave untested.
+4. Before giving answers, ask Luca to explain the domain contract, critical code path, trade-offs, failure behavior, and test guarantees unaided. Have him predict an unseen case or make a small change independently.
+5. Record verified outcomes, evidence links when available, checkpoint results, unresolved knowledge gaps, and next steps in the existing Journal. Keep substantive work open until both acceptance and understanding are demonstrated.
