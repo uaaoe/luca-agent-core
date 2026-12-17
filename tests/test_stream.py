@@ -61,3 +61,24 @@ def test_stream_rejects_expired_session(stream_client):
     stream_mock.assert_not_called()
     assert response.status_code == 401
     assert response.json()["detail"] == "Session expired"
+
+def test_stream_rejects_session_at_exact_expiry(stream_client, monkeypatch):
+    client, stream_mock, session_store = stream_client
+    exact_expiry_time = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
+    exact_expiry_session = Session(
+        id="exact-expiry-session",
+        caller_id="test-caller",
+        expires_at=exact_expiry_time
+    )
+    session_store.sessions["exact-expiry-session"] = exact_expiry_session
+    client.cookies.set("session_id", "exact-expiry-session")
+
+    # Patch datetime.now to return the exact expiry time
+    mock_datetime = MagicMock()
+    mock_datetime.now.return_value = exact_expiry_time
+    monkeypatch.setattr("app.main.datetime", mock_datetime)
+
+    response = client.post("/stream", json={"message": "Hello"})
+    stream_mock.assert_not_called()
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Session expired"
