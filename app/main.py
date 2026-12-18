@@ -72,7 +72,7 @@ async def get_session_store() -> SessionStore:
         detail="Session store not implemented. Please provide a SessionStore implementation."
     )
 
-async def get_session(
+async def get_current_caller_id(
     session_store: Annotated[SessionStore, Depends(get_session_store)],
     session_id: Annotated[str | None, Cookie()] = None
 ) -> str:
@@ -87,7 +87,7 @@ async def get_session(
     return session.caller_id
 
 @app.post("/stream")
-async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_session)):
+async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_current_caller_id)):
     """
     Stream agent execution via SSE.
     Strict opt-in: tools must be explicitly requested in `payload.tools`.

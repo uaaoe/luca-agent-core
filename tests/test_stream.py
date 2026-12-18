@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app, get_session, get_session_store
+from app.main import app, get_current_caller_id, get_session_store
 from app.session import Session
 
 
@@ -104,5 +104,5 @@ def session_store():
     ("session-a", "caller-a"),
     ("session-b", "caller-b"),
 ])
-def test_get_session_returns_caller_id_for_valid_session(session_store, session_id, caller_id):
-    assert asyncio.run(get_session(session_store, session_id)) == caller_id
+def test_get_current_caller_id_returns_caller_id_for_valid_session(session_store, session_id, caller_id):
+    assert asyncio.run(get_current_caller_id(session_store, session_id)) == caller_id
