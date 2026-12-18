@@ -1,6 +1,6 @@
 """Exercise /stream through FastAPI with agent execution stubbed out."""
 
-import unittest
+import asyncio
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
@@ -84,12 +84,25 @@ def test_stream_rejects_session_at_exact_expiry(stream_client, monkeypatch):
     assert response.status_code == 401
     assert response.json()["detail"] == "Session expired"
 
-class TestGetSession(unittest.IsolatedAsyncioTestCase):
-    async def test_get_session_returns_caller_id_for_valid_session(self):
-        valid_session = Session(
-            id="valid-session",
-            caller_id="test-caller",
-            expires_at=datetime.now(UTC) + timedelta(minutes=5)
+@pytest.fixture
+def session_store():
+    expires_at = datetime.now(UTC) + timedelta(minutes=5)
+    return FakeSessionStore({
+        "session-a": Session(
+            id="session-a",
+            caller_id="caller-a",
+            expires_at=expires_at
+        ),
+        "session-b": Session(
+            id="session-b",
+            caller_id="caller-b",
+            expires_at=expires_at
         )
-        session_store = FakeSessionStore({"valid-session": valid_session})
-        assert await get_session(session_store, "valid-session") == "test-caller"
+    })
+
+@pytest.mark.parametrize("session_id, caller_id", [
+    ("session-a", "caller-a"),
+    ("session-b", "caller-b"),
+])
+def test_get_session_returns_caller_id_for_valid_session(session_store, session_id, caller_id):
+    assert asyncio.run(get_session(session_store, session_id)) == caller_id
