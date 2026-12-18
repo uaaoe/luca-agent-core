@@ -1,12 +1,13 @@
 """Exercise /stream through FastAPI with agent execution stubbed out."""
 
+import unittest
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app, get_session_store
+from app.main import app, get_session, get_session_store
 from app.session import Session
 
 
@@ -82,3 +83,13 @@ def test_stream_rejects_session_at_exact_expiry(stream_client, monkeypatch):
     stream_mock.assert_not_called()
     assert response.status_code == 401
     assert response.json()["detail"] == "Session expired"
+
+class TestGetSession(unittest.IsolatedAsyncioTestCase):
+    async def test_get_session_returns_caller_id_for_valid_session(self):
+        valid_session = Session(
+            id="valid-session",
+            caller_id="test-caller",
+            expires_at=datetime.now(UTC) + timedelta(minutes=5)
+        )
+        session_store = FakeSessionStore({"valid-session": valid_session})
+        assert await get_session(session_store, "valid-session") == "test-caller"
