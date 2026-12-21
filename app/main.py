@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from app.agent import stream_agent_execution
 from app.config import settings
+from app.conversation import ConversationStore
 from app.session import SessionStore
 from app.tools.registry import registry
 
@@ -47,7 +48,7 @@ app.add_middleware(
 class StreamRequest(BaseModel):
     model_config = {"extra": "allow"}
     message: str = ""
-    thread_id: str = "default-session"
+    thread_id: str | None = None
     tools: list[str] | None = None
 
 
@@ -72,6 +73,13 @@ async def get_session_store() -> SessionStore:
         detail="Session store not implemented. Please provide a SessionStore implementation."
     )
 
+async def get_conversation_store() -> ConversationStore:
+    """Dependency to provide a conversation store."""
+    raise HTTPException(
+        status_code=503,
+        detail="Conversation store not implemented. Please provide a ConversationStore implementation."
+    )
+
 async def get_current_caller_id(
     session_store: Annotated[SessionStore, Depends(get_session_store)],
     session_id: Annotated[str | None, Cookie()] = None
@@ -87,7 +95,11 @@ async def get_current_caller_id(
     return session.caller_id
 
 @app.post("/stream")
-async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_current_caller_id)):
+async def run_pipeline(
+    payload: StreamRequest,
+    caller_id: Annotated[str, Depends(get_current_caller_id)],
+    conversation_store: Annotated[ConversationStore, Depends(get_conversation_store)],
+):
     """
     Stream agent execution via SSE.
     Strict opt-in: tools must be explicitly requested in `payload.tools`.
@@ -101,11 +113,14 @@ async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_curr
                     detail=f"Unknown tool requested: '{tool_name}'",
                 )
 
+    # Create a new conversation if no thread ID is provided
+    thread_id = payload.thread_id or await conversation_store.create_conversation(caller_id)
+
     async def event_generator():
         try:
             async for chunk in stream_agent_execution(
                 payload.message,
-                thread_id=payload.thread_id,
+                thread_id=thread_id,
                 tools=payload.tools,
             ):
                 yield f"data: {chunk}\n\n"
@@ -116,4 +131,8 @@ async def run_pipeline(payload: StreamRequest, caller_id: str = Depends(get_curr
             traceback.print_exc()
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"X-Thread-ID": thread_id},
+    )
