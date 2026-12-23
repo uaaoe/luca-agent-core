@@ -15,7 +15,7 @@
 - Manage Python dependencies with uv. Keep dependency declarations in `pyproject.toml` and commit the corresponding `uv.lock` changes when modifying dependencies.
 - Run `uv sync --locked`, then `uv run --no-sync ruff check .` and `uv run pytest -q`. GitHub Actions also checks app import and tool discovery with a dummy Google API key, then builds the Docker image.
 - Prefer deterministic tests with fake model or tool dependencies for graph and API behavior. Use a dummy key for local import checks that do not call Gemini and keep real credentials out of source, tests, and logs.
-- Follow the repository’s OpenSpec workflow for behavior changes. Current specifications live in `openspec/specs/`, completed changes in `openspec/changes/archive/`, and workflow definitions in `.agents/`.
+- Skip OpenSpec during accelerator sessions until Luca chooses to bring it back. For other behavior changes, follow the repository’s OpenSpec workflow. Current specifications live in `openspec/specs/`, completed changes in `openspec/changes/archive/`, and workflow definitions in `.agents/`.
 
 ## Accelerator practice
 
