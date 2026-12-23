@@ -132,7 +132,20 @@ def session_store():
 def test_get_current_caller_id_returns_caller_id_for_valid_session(session_store, session_id, caller_id):
     assert asyncio.run(get_current_caller_id(session_store, session_id)) == caller_id
 
-def test_stream_creates_new_conversation_when_thread_id_is_omitted(stream_client):
+@pytest.mark.parametrize("other_params", [
+    {},
+    {"thread_id": None},
+    {"thread_id": ""},
+    {"thread_id": " "},
+    {"thread_id": "\t\n"},
+], ids=[
+    "no_thread_id",
+    "thread_id_none",
+    "thread_id_empty_string",
+    "thread_id_whitespace",
+    "thread_id_whitespace_chars",
+])
+def test_stream_creates_new_conversation_when_thread_id_is_missing_or_blank(other_params, stream_client):
     client, stream_mock, session_store, conversation_store = stream_client
 
     caller_id = "test-caller"
@@ -151,8 +164,8 @@ def test_stream_creates_new_conversation_when_thread_id_is_omitted(stream_client
 
     # Set the session cookie in the test client
     client.cookies.set("session_id", valid_session_id)
-    response_1 = client.post("/stream", json={"message": "Hello"})
-    response_2 = client.post("/stream", json={"message": "Hello"})
+    response_1 = client.post("/stream", json={"message": "Hello", **other_params})
+    response_2 = client.post("/stream", json={"message": "Hello", **other_params})
 
     assert response_1.status_code == 200
     assert response_2.status_code == 200
