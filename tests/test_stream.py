@@ -194,3 +194,43 @@ def test_stream_creates_new_conversation_when_thread_id_is_missing_or_blank(othe
     assert stream_mock.call_args_list[0].kwargs["thread_id"] == conversation_id_1
     assert stream_mock.call_args_list[1].kwargs["thread_id"] == conversation_id_2
     assert stream_mock.call_count == 2
+
+def test_stream_preserves_nonblank_thread_id(stream_client):
+    client, stream_mock, session_store, conversation_store = stream_client
+
+    caller_id = "test-caller"
+
+    # Create a valid session for the test
+    valid_session_id = "valid-session"
+    valid_session = Session(
+        id=valid_session_id,
+        caller_id=caller_id,
+        expires_at=datetime.now(UTC) + timedelta(minutes=5)
+    )
+    session_store.sessions[valid_session_id] = valid_session
+
+    # Provide a non-blank thread ID
+    provided_thread_id = " abc "
+
+    # store a conversation with the provided thread ID to ensure that the conversation store is working
+    conversation_store.conversations[provided_thread_id] = Conversation(
+        id=provided_thread_id,
+        caller_id=caller_id,
+    )
+
+    # Set the session cookie in the test client
+    client.cookies.set("session_id", valid_session_id)
+
+    # Make a request to /stream with the provided thread ID
+    response = client.post("/stream", json={"message": "Hello", "thread_id": provided_thread_id})
+
+    assert response.status_code == 200
+
+    # The conversation store should not create a new conversation since a thread ID was provided
+    assert len(conversation_store.conversations) == 1
+
+    # The provided thread ID should be preserved in the response headers
+    assert response.headers["X-Thread-ID"] == provided_thread_id
+
+    # The agent call should receive the provided thread ID
+    assert stream_mock.call_args.kwargs["thread_id"] == provided_thread_id

@@ -113,6 +113,9 @@ async def run_pipeline(
                     detail=f"Unknown tool requested: '{tool_name}'",
                 )
 
+    # Normalize thread ID to None if empty or without any non-whitespace characters
+    if payload.thread_id is not None and not payload.thread_id.strip():
+        payload.thread_id = None
     # Create a new conversation if no thread ID is provided
     thread_id = payload.thread_id or await conversation_store.create_conversation(caller_id)
 
