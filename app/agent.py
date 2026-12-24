@@ -176,7 +176,7 @@ def extract_clean_text(content) -> str:
 
 async def stream_agent_execution(
     user_query: str,
-    thread_id: str = "default-session",
+    thread_id: str,
     tools: list[str] | None = None,
 ):
     """
